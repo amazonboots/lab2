@@ -1,0 +1,41 @@
+docker --version 
+ssh -V
+docker build -t lab2-b ./node_b
+docker image ls
+docker run -d --name lab2-b -p 2222:22 -p 5051:5051 -v lab2-b-app:/app -v lab2-b-ssh:/var/lib/ssh lab2-b
+mkdir -p "$HOME/.ssh"
+ssh-keygen -t ed25519 -f "$HOME/.ssh/lab2_ed25519"
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHYA4F8WbTIddY9dAF/zy9vOBy7lDWNTi/1Cd8g9eQUD dmitry@DESKTOP-ODCBAGE
+docker exec -u root lab2-a mkdir -p /home/lab/.ssh
+docker cp ./partner.pub lab2-a:/home/lab/.ssh/authorized_keys
+docker exec -u root lab2-a chown -R lab:lab /home/lab/.ssh
+docker exec -u root lab2-a chmod 700 /home/lab/.ssh
+docker exec -u root lab2-a chmod 600 /home/lab/.ssh/authorized_keys
+docker logs lab2-b
+256 SHA256:IrWY9LN8ywEfCbfv05AlI0eL0wTpZB7mIZKqaIQQBcs root@30464d39562e (ED25519)
+ssh -i "$HOME/.ssh/lab2_ed25519" -p 2222 lab@172.28.22.181
+scp -i "$HOME/.ssh/lab2_ed25519" -P 2222 ./node_a/client.py lab@172.28.22.181:/app/
+scp -i "$HOME/.ssh/lab2_ed25519" -P 2222 ./node_a/data/digits.npz lab@172.28.22.181:/home/DATA/
+ls -l ./node_a/client.py ./node_a/data/digits.npz
+scp -i "$HOME/.ssh/lab2_ed25519" -P 2222 ./node_a/client.py lab@172.28.22.181:/app/
+scp -i "$HOME/.ssh/lab2_ed25519" -P 2222 ./node_a/data/digits.npz lab@172.28.22.181:/home/DATA/
+ls -l /app/client.py /home/DATA/digits.npz
+curl -i --connect-timeout 5 --max-time 10 http://172.28.21.119:5051/health
+cd /app
+python -u worker.py 2>&1 | tee -a /app/server.log
+ls -l /app/worker.py /app/processing.py
+curl -i --connect-timeout 5 --max-time 10 http://172.28.21.119:5051/health
+python /app/client.py --worker-url http://172.28.21.119:5051
+curl -i http://172.28.21.119:5051/missing
+curl -i http://172.28.21.119:5051/process
+curl -i -H 'Content-Type: text/plain' --data 'test' http://172.28.21.119:5051/process
+curl -i --connect-timeout 5 --max-time 10 http://172.28.21.119:5051/health
+curl -i --connect-timeout 5 --max-time 10 http://172.28.21.119:5051/health
+python /app/client.py --worker-url http://172.28.21.119:5051
+curl -i --max-time 10 http://172.28.21.119:5051/health
+python /app/client.py --worker-url http://172.28.21.119:5051
+scp -i "$HOME/.ssh/lab2_ed25519" -P 2222 lab@172.28.22.181:/home/RESULTS/result.json .
+ls -lh ./result.json
+docker stop lab2-b
+docker rm lab2-b
+docker ps -a
